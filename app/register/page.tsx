@@ -8,18 +8,41 @@ import { useRouter } from "next/navigation";
 export default function RegisterPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  
+  // Form State
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    password: ""
+  });
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFormData({ ...formData, [e.target.type === "email" ? "email" : e.target.type === "password" ? "password" : "name"]: e.target.value });
+  };
+
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
 
-    // Simulate API Call delay
-    setTimeout(() => {
+    try {
+      const res = await fetch("/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+
+      if (res.ok) {
+        alert("Registration Successful! Please log in.");
+        router.push("/login");
+      } else {
+        const data = await res.json();
+        alert(`Error: ${data.message}`);
+      }
+    } catch (error) {
+      alert("Something went wrong.");
+    } finally {
       setLoading(false);
-      // Redirect to login after "success"
-      alert("Registration Successful! Please log in with your new credentials.");
-      router.push("/login");
-    }, 1500);
+    }
   };
 
   return (
@@ -37,8 +60,8 @@ export default function RegisterPage() {
               <input
                 type="text"
                 required
+                onChange={(e) => setFormData({...formData, name: e.target.value})}
                 className="mt-1 w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
-                placeholder="John Doe"
               />
             </div>
 
@@ -47,8 +70,8 @@ export default function RegisterPage() {
               <input
                 type="email"
                 required
+                onChange={(e) => setFormData({...formData, email: e.target.value})}
                 className="mt-1 w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
-                placeholder="john@company.com"
               />
             </div>
 
@@ -57,13 +80,9 @@ export default function RegisterPage() {
               <input
                 type="password"
                 required
+                onChange={(e) => setFormData({...formData, password: e.target.value})}
                 className="mt-1 w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
-                placeholder="Must be 8+ chars"
               />
-            </div>
-
-            <div className="text-xs text-gray-500">
-              By registering, you agree to our <span className="text-emerald-600">Zero Trust Policy</span> regarding data monitoring.
             </div>
 
             <button
@@ -73,16 +92,13 @@ export default function RegisterPage() {
                 loading ? "bg-gray-400" : "bg-emerald-600 hover:bg-emerald-700"
               }`}
             >
-              {loading ? "Creating Account..." : "Register"}
+              {loading ? "Creating..." : "Register"}
             </button>
           </form>
 
           <div className="mt-6 text-center text-sm">
             <p className="text-gray-600">
-              Already have an ID?{" "}
-              <Link href="/login" className="text-emerald-600 hover:underline font-medium">
-                Log In
-              </Link>
+              Already have an ID? <Link href="/login" className="text-emerald-600 font-bold">Log In</Link>
             </p>
           </div>
         </div>
